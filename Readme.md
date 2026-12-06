@@ -2,11 +2,11 @@
 
 **Language / Язык:** [English](#english) | [Русский](#русский)
 
----
-
 ## 🇬🇧 English
 
 **WME KML viewer** is a userscript for **Waze Map Editor (WME)** that lets you display GPS tracks, routes, points, and polygons directly on the map. It is useful for tracing new roads, checking boundaries, or working with recorded field data.
+
+[![Install from Greasy Fork](https://img.shields.io/badge/Install-Greasy%20Fork-670000?style=for-the-badge&logo=greasyfork&logoColor=white)](https://greasyfork.org/en/scripts/609338-wme-kml-viewer)
 
 ### Supported Formats
 
@@ -32,7 +32,10 @@
 1. Install a userscript manager extension in your browser:
    * **Chrome / Edge / Brave:** [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/)
    * **Firefox:** [Tampermonkey](https://addons.mozilla.org/firefox/addon/tampermonkey/) or [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/)
-2. Open the script file (`.user.js`) in this repository and click **Raw** (or open the direct installation link).
+2. Click the button below to open the script page on Greasy Fork and click **Install this script**:
+
+   [![Install from Greasy Fork](https://img.shields.io/badge/Install-Greasy%20Fork-670000?style=for-the-badge&logo=greasyfork&logoColor=white)](https://greasyfork.org/en/scripts/609338-wme-kml-viewer)
+
 3. Your browser extension will ask to confirm the installation — click **Install**.
 4. Open or refresh **Waze Map Editor**.
 
@@ -58,6 +61,8 @@
 
 **WME KML viewer** — это пользовательский скрипт для **Waze Map Editor (WME)**, который позволяет загружать и отображать GPS-треки, маршруты, точки и полигоны прямо поверх карты. Удобно для отрисовки новых дорог, проверки границ и работы с записанными треками поездок.
 
+[![Установить с Greasy Fork](https://img.shields.io/badge/Установить-Greasy%20Fork-670000?style=for-the-badge&logo=greasyfork&logoColor=white)](https://greasyfork.org/ru/scripts/609338-wme-kml-viewer)
+
 ### Поддерживаемые форматы
 
 * **KML** (`.kml`)
@@ -82,7 +87,10 @@
 1. Установите в браузер расширение для запуска пользовательских скриптов:
    * **Chrome / Edge / Яндекс.Браузер / Brave:** [Tampermonkey](https://www.tampermonkey.net/) или [Violentmonkey](https://violentmonkey.github.io/)
    * **Firefox:** [Tampermonkey](https://addons.mozilla.org/firefox/addon/tampermonkey/) или [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/)
-2. Откройте файл скрипта (`.user.js`) в этом репозитории и нажмите кнопку **Raw** (или перейдите по прямой ссылке установки).
+2. Нажмите на кнопку ниже, чтобы перейти на страницу скрипта на Greasy Fork, и нажмите **Установить этот скрипт**:
+
+   [![Установить с Greasy Fork](https://img.shields.io/badge/Установить-Greasy%20Fork-670000?style=for-the-badge&logo=greasyfork&logoColor=white)](https://greasyfork.org/ru/scripts/609338-wme-kml-viewer)
+
 3. Расширение предложит установить скрипт — нажмите **Установить** (**Install**).
 4. Откройте или обновите страницу **Waze Map Editor**.
 
@@ -101,8 +109,6 @@
 * **Изменить подписи на карте:** выберите нужное поле в списке **Label property**.
 * **Временно скрыть слой:** откройте стандартное меню слоёв WME (в правом верхнем углу карты) и снимите галочку напротив **WME KML viewer 1** (или другого нужного слоя) — при загрузке файла галочка ставится автоматически.
 * **Удалить файлы:** нажмите **Clear Line**, чтобы удалить один конкретный файл, или **Clear All**, чтобы очистить карту полностью.
-
----
 
 ### License / Лицензия
 
