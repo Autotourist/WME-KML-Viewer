@@ -8,6 +8,10 @@
 
 [![Install from Greasy Fork](https://img.shields.io/badge/Install-Greasy%20Fork-670000?style=for-the-badge&logo=greasyfork&logoColor=white)](https://greasyfork.org/en/scripts/609338-wme-kml-viewer)
 
+| Example of display on the WME screen |
+| :---: |
+| <a href="https://raw.githubusercontent.com/Autotourist/WME-KML-Viewer/cb3af5116082d8ce4676e000d29730b0463d4979/Screenshot%202026-12-08%20103745.png"><img src="https://raw.githubusercontent.com/Autotourist/WME-KML-Viewer/cb3af5116082d8ce4676e000d29730b0463d4979/Screenshot%202026-12-08%20103745.png" width="100%"></a> |
+
 ### Supported Formats
 
 * **KML** (`.kml`)
