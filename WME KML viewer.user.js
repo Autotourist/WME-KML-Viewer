@@ -1,7 +1,7 @@
 "use strict";
 // ==UserScript==
 // @name                WME KML viewer
-// @version             2026.10.12.004
+// @version             2026.12.08.1
 // @license             MIT
 // @description         Import recorded files into Waze Map Editor. Supports GeoJSON, GML, WKT, KML and GPX. Includes tag filtering, custom colors and line width adjustments.
 // @match               https://www.waze.com/*/editor*
