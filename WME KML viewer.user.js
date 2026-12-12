@@ -1,7 +1,7 @@
 "use strict";
 // ==UserScript==
 // @name                WME KML viewer
-// @version             2026.12.08.1
+// @version             2026.12.12.1
 // @license             MIT
 // @description         Import recorded files into Waze Map Editor. Supports GeoJSON, GML, WKT, KML and GPX. Includes tag filtering, custom colors and line width adjustments.
 // @match               https://www.waze.com/*/editor*
@@ -15,10 +15,12 @@
 // @require             https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js
 // @require             https://cdn.jsdelivr.net/npm/@placemarkio/geojson-rewind@1.0.2/dist/rewind.umd.min.js
 // @grant               none
-// @namespace		https://github.com/Autotourist/WME-KML-Viewer
+// @namespace           https://github.com/Autotourist/WME-KML-Viewer
 // @author              Autotourist
 // @run-at              document-idle
 // @icon         data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231e88e5'/><text x='32' y='34' dominant-baseline='central' text-anchor='middle' fill='white' font-family='sans-serif' font-size='34' font-weight='bold'>Ат</text></svg>
+// @downloadURL https://update.greasyfork.org/scripts/609338/WME%20KML%20viewer.user.js
+// @updateURL https://update.greasyfork.org/scripts/609338/WME%20KML%20viewer.meta.js
 // ==/UserScript==
 
 /* global turf, toGeoJSON, Terraformer, gml2geojson, rewind, $ */
@@ -44,7 +46,15 @@ function geometries() {
     const formathelp = "GeoJSON, KML, WKT, GPX, GML";
     let layerindex = 0;
     let selectedAttrib = "";
+    let selectedDefaultColor = "auto";
     const redrawCallbacks = [];
+
+    const BASE_COLORS = [
+        { name: "Red", value: "#FF0000" },
+        { name: "Blue", value: "#0000FF" },
+        { name: "Purple", value: "#800080" },
+        { name: "Green", value: "#00FF00" }
+    ];
 
     // Blacklist of technical attributes that shouldn't be used for labels
     const ignoredAttributes = ['styleurl', 'stylehash', 'stylemaphash', 'stroke', 'stroke-opacity', 'stroke-width', 'fill', 'fill-opacity'];
@@ -67,7 +77,6 @@ function geometries() {
     }
 
     let geolist;
-
     const geobox = document.createElement("div");
 
     function appendGeoBox(sidepanel) {
@@ -76,81 +85,148 @@ function geometries() {
         }
     }
 
+    // Создаёт блок взаимоисключающих чекбоксов с цветным образцом линии
+    function createColorCheckboxGroup(options, initialValue, onSelect) {
+        const wrap = document.createElement("div");
+        wrap.style.display = "flex";
+        wrap.style.flexWrap = "wrap";
+        wrap.style.gap = "6px 10px";
+        wrap.style.margin = "4px 0 6px 0";
+
+        const checkboxes = [];
+
+        options.forEach(opt => {
+            const lbl = document.createElement("label");
+            lbl.style.display = "inline-flex";
+            lbl.style.alignItems = "center";
+            lbl.style.gap = "4px";
+            lbl.style.cursor = "pointer";
+            lbl.style.fontSize = "12px";
+            lbl.style.color = "#222";
+            lbl.style.userSelect = "none";
+
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = opt.value;
+            cb.checked = (opt.value === initialValue);
+            cb.style.margin = "0";
+            cb.style.cursor = "pointer";
+
+            const swatch = document.createElement("span");
+            swatch.style.display = "inline-block";
+            swatch.style.width = "22px";
+            swatch.style.height = "5px";
+            swatch.style.borderRadius = "3px";
+            swatch.style.border = "1px solid rgba(0,0,0,0.25)";
+            swatch.style.background = opt.value === "auto"
+                ? "linear-gradient(90deg, #00BFFF, #FF00FF, #32CD32, #FFA500)"
+                : opt.value;
+
+            const text = document.createElement("span");
+            text.textContent = opt.name;
+
+            cb.addEventListener("change", () => {
+                // Оставляем всегда выбранным ровно один цвет
+                checkboxes.forEach(other => {
+                    other.checked = (other === cb);
+                });
+                onSelect(opt.value);
+            });
+
+            checkboxes.push(cb);
+            lbl.appendChild(cb);
+            lbl.appendChild(swatch);
+            lbl.appendChild(text);
+            wrap.appendChild(lbl);
+        });
+
+        return wrap;
+    }
+
     async function init() {
-        geobox.style.paddingTop = "6px";
+        geobox.style.padding = "6px 4px";
         console.group();
 
         const geotitle = document.createElement("h4");
         geotitle.innerHTML = "Import Record File";
+        geotitle.style.marginBottom = "8px";
         geobox.appendChild(geotitle);
 
         geolist = document.createElement("ul");
-        geolist.style.marginTop = "10px";
+        geolist.style.margin = "8px 0";
+        geolist.style.padding = "0";
+        geolist.style.listStyle = "none";
         geobox.appendChild(geolist);
 
         const geoform = document.createElement("form");
         geobox.appendChild(geoform);
 
-        // UI: Color Selection (Default for new files)
-        const colorLabel = document.createElement("label");
-        colorLabel.innerHTML = "<b>Default color: </b>";
-        const colorSelect = document.createElement("select");
-        colorSelect.id = "GeometriesColor";
-        colorSelect.style.marginBottom = "5px";
-        const colors = [
-            { name: "Auto", value: "auto" },
-            { name: "Red", value: "#FF0000" },
-            { name: "Blue", value: "#0000FF" },
-            { name: "Purple", value: "#800080" },
-            { name: "Green", value: "#00FF00" }
-        ];
-        colors.forEach(c => {
-            const opt = document.createElement("option");
-            opt.value = c.value;
-            opt.text = c.name;
-            colorSelect.appendChild(opt);
-        });
-        colorLabel.appendChild(colorSelect);
-        geoform.appendChild(colorLabel);
+        // UI: Default Color Selection (Checkboxes with line swatch)
+        const colorTitle = document.createElement("div");
+        colorTitle.innerHTML = "<b>Default color:</b>";
+        colorTitle.style.fontSize = "12px";
+        geoform.appendChild(colorTitle);
 
-        geoform.appendChild(document.createElement("br"));
+        const defaultColorOptions = [
+            { name: "Auto", value: "auto" },
+            ...BASE_COLORS
+        ];
+        const defaultColorGroup = createColorCheckboxGroup(defaultColorOptions, selectedDefaultColor, (val) => {
+            selectedDefaultColor = val;
+        });
+        geoform.appendChild(defaultColorGroup);
 
         // UI: File Input
         const inputfile = document.createElement("input");
         inputfile.type = "file";
         inputfile.id = "PathorfigureFile";
         inputfile.title = ".geojson, .gml, .kml, .gpx or .wkt";
-        inputfile.style.marginBottom = "10px";
+        inputfile.style.margin = "8px 0 10px 0";
+        inputfile.style.width = "100%";
         inputfile.addEventListener("change", addPathorfigureLayer, false);
         geoform.appendChild(inputfile);
 
-        // UI: Line Thickness
-        const widthLabel = document.createElement("label");
-        widthLabel.innerHTML = "<br><b>Line width: </b>";
+        // UI: Line Thickness (Slider with live redraw)
+        const widthBox = document.createElement("div");
+        widthBox.style.marginBottom = "8px";
+
+        const widthHeader = document.createElement("div");
+        widthHeader.style.display = "flex";
+        widthHeader.style.justifyContent = "space-between";
+        widthHeader.style.fontSize = "12px";
+        widthHeader.innerHTML = `<b>Line width:</b><span id="GeometriesLineWidthVal" style="font-weight:bold; color:#008cc9;">8 px</span>`;
+        widthBox.appendChild(widthHeader);
+
         const widthInput = document.createElement("input");
         widthInput.id = "GeometriesLineWidth";
-        widthInput.type = "number";
+        widthInput.type = "range";
         widthInput.min = "1";
         widthInput.max = "10";
+        widthInput.step = "1";
         widthInput.value = "8";
-        widthInput.title = "Line width (1-10)";
-        widthInput.style.width = "40px";
-        widthInput.style.marginBottom = "5px";
-        widthInput.addEventListener("change", () => {
+        widthInput.title = "Line width (1-10 px)";
+        widthInput.style.width = "100%";
+        widthInput.style.cursor = "pointer";
+        widthInput.addEventListener("input", () => {
+            const valEl = document.getElementById("GeometriesLineWidthVal");
+            if (valEl) valEl.textContent = `${widthInput.value} px`;
             redrawCallbacks.forEach(cb => cb());
         });
-        widthLabel.appendChild(widthInput);
-        geoform.appendChild(widthLabel);
+        widthBox.appendChild(widthInput);
+        geoform.appendChild(widthBox);
 
         const notes = document.createElement("p");
-        notes.style.marginTop = "12px";
-        notes.innerHTML = `<b>Formats:</b> <span id="formathelp">${formathelp}</span><br> <b>Coords:</b> EPSG:4326, EPSG:4269, EPSG:3857`;
+        notes.style.marginTop = "10px";
+        notes.style.fontSize = "11px";
+        notes.innerHTML = `<b>Formats:</b> <span id="formathelp">${formathelp}</span><br><b>Coords:</b> EPSG:4326, EPSG:4269, EPSG:3857`;
         geoform.appendChild(notes);
 
         const inputclear = document.createElement("input");
         inputclear.type = "button";
         inputclear.value = "Clear All";
-        inputclear.style.marginTop = "8px";
+        inputclear.style.marginTop = "6px";
+        inputclear.style.padding = "5px 12px";
+        inputclear.style.cursor = "pointer";
         inputclear.onclick = removePathorfigureLayers;
         geoform.appendChild(inputclear);
 
@@ -207,7 +283,7 @@ function geometries() {
         if (!file?.name || !fileext || !filename) return;
         fileext = fileext ? fileext.toUpperCase() : "";
 
-        let color = document.getElementById("GeometriesColor").value;
+        let color = selectedDefaultColor;
         if (color === "auto") {
             if (colorList.size === 0) {
                 console.error("Cannot add Any more Layers at this point");
@@ -397,16 +473,16 @@ function geometries() {
             tagGroups.get(tagName).push(f);
         }
 
-        let liObj = document.getElementById(`${layerObj.fileName}.${layerObj.fileExt}`.toLowerCase());
-        if (liObj === null) {
-            liObj = document.createElement("li");
-            liObj.id = `${layerObj.fileName}.${layerObj.fileExt}`.toLowerCase();
-            liObj.style.color = "black";
-            liObj.style.border = `2px solid ${layerObj.color}`;
-            liObj.style.padding = "5px";
-            liObj.style.marginTop = "5px";
-            geolist.appendChild(liObj);
-        }
+        const cardId = `kml-card-${layerindex}`;
+        const liObj = document.createElement("li");
+        liObj.id = cardId;
+        liObj.style.color = "black";
+        liObj.style.border = `2px solid ${layerObj.color}`;
+        liObj.style.borderRadius = "6px";
+        liObj.style.background = "#fafafa";
+        liObj.style.padding = "8px";
+        liObj.style.marginBottom = "8px";
+        geolist.appendChild(liObj);
 
         if (features.length === 0) {
             liObj.innerHTML = "No features loaded :(";
@@ -414,39 +490,25 @@ function geometries() {
             return;
         }
 
-        liObj.innerHTML = "";
-
-        // Header and color selector for specific layer
+        // Header: File name + WME Layer name
         const headerDiv = document.createElement("div");
-        headerDiv.innerHTML = `<b>${layerObj.fileName}</b> (${layerObj.fileExt.toUpperCase()}) `;
+        headerDiv.style.marginBottom = "6px";
+        headerDiv.innerHTML = `
+            <div style="font-weight:bold; font-size:13px; word-break:break-word;">${layerObj.fileName} <span style="font-weight:normal; color:#666;">(${layerObj.fileExt.toUpperCase()})</span></div>
+            <div style="font-size:11px; color:#555; margin-top:2px;">Layer: <b>${layerid}</b></div>
+        `;
+        liObj.appendChild(headerDiv);
+        liObj.title = `${layerObj.fileExt.toUpperCase()}: ${features.length} features loaded`;
 
-        const layerColorSelect = document.createElement("select");
-        layerColorSelect.style.marginLeft = "5px";
-        layerColorSelect.style.padding = "1px";
-        const customColors = [
-            { name: "Red", value: "#FF0000" },
-            { name: "Blue", value: "#0000FF" },
-            { name: "Purple", value: "#800080" },
-            { name: "Green", value: "#00FF00" }
-        ];
-
-        if (!['#FF0000', '#0000FF', '#800080', '#00FF00'].includes(layerObj.color)) {
-            const autoOpt = document.createElement("option");
-            autoOpt.value = layerObj.color;
-            autoOpt.text = "Auto-color";
-            layerColorSelect.appendChild(autoOpt);
+        // Color selector for specific layer (Checkboxes with line swatch, live update)
+        const layerColorOptions = [];
+        if (!BASE_COLORS.some(c => c.value === layerObj.color)) {
+            layerColorOptions.push({ name: "Auto", value: layerObj.color });
         }
+        layerColorOptions.push(...BASE_COLORS);
 
-        customColors.forEach(c => {
-            const opt = document.createElement("option");
-            opt.value = c.value;
-            opt.text = c.name;
-            if (layerObj.color === c.value) opt.selected = true;
-            layerColorSelect.appendChild(opt);
-        });
-
-        layerColorSelect.addEventListener("change", (e) => {
-            layerObj.color = e.target.value;
+        const colorPickerGroup = createColorCheckboxGroup(layerColorOptions, layerObj.color, (newColor) => {
+            layerObj.color = newColor;
             liObj.style.border = `2px solid ${layerObj.color}`;
             const btn = document.getElementById(`clear-${layerid}`);
             if (btn) {
@@ -455,14 +517,11 @@ function geometries() {
             }
             updateVisibleFeatures();
         });
-
-        headerDiv.appendChild(layerColorSelect);
-        liObj.appendChild(headerDiv);
-        liObj.title = `${layerObj.fileExt.toUpperCase()}: ${features.length} features loaded`;
+        liObj.appendChild(colorPickerGroup);
 
         // Tags filtering logic
         const filterContainer = document.createElement("div");
-        filterContainer.style.margin = "5px 0";
+        filterContainer.style.margin = "6px 0";
         filterContainer.style.color = "black";
         filterContainer.innerHTML = "<b>Show tags:</b><br>";
 
@@ -505,6 +564,7 @@ function geometries() {
         const layersList = document.createElement("ul");
         layersList.className = "geometries-cb-list";
         layersList.style.marginTop = "5px";
+        layersList.style.paddingLeft = "16px";
         layersList.innerHTML = "<b style='color:black;'>Label property:</b>";
 
         let trigger = null;
@@ -532,6 +592,7 @@ function geometries() {
             labelElement.className = "geometries-cb-label";
             labelElement.setAttribute("for", attribIdName);
             labelElement.style.color = "black";
+            labelElement.style.marginLeft = "4px";
             listElement.appendChild(labelElement);
             layersList.appendChild(listElement);
 
@@ -559,7 +620,11 @@ function geometries() {
         clearButtonObject.style.backgroundColor = layerObj.color;
         clearButtonObject.dataset.color = layerObj.color;
         clearButtonObject.style.color = "white";
-        clearButtonObject.style.marginTop = "5px";
+        clearButtonObject.style.border = "none";
+        clearButtonObject.style.borderRadius = "4px";
+        clearButtonObject.style.padding = "4px 10px";
+        clearButtonObject.style.cursor = "pointer";
+        clearButtonObject.style.marginTop = "6px";
         liObj.appendChild(clearButtonObject);
 
         console.info(`KML viewer: Loaded ${liObj.title}`);
@@ -574,7 +639,7 @@ function geometries() {
             elementToRemove?.remove();
 
             const layerColor = this.dataset.color || layerObj.color;
-            if (layerColor !== "auto" && !['#FF0000', '#0000FF', '#800080', '#00FF00'].includes(layerColor)) {
+            if (layerColor !== "auto" && !BASE_COLORS.some(c => c.value === layerColor)) {
                 colorList.add(layerColor);
                 usedColors.delete(layerColor);
             }
