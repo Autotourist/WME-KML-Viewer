@@ -10,7 +10,7 @@
 
 | Example of display on the WME screen |
 | :---: |
-| <a href="https://raw.githubusercontent.com/Autotourist/WME-KML-Viewer/cb3af5116082d8ce4676e000d29730b0463d4979/Screenshot%202026-12-08%20103745.png"><img src="https://raw.githubusercontent.com/Autotourist/WME-KML-Viewer/cb3af5116082d8ce4676e000d29730b0463d4979/Screenshot%202026-12-08%20103745.png" width="100%"></a> |
+| <a href="https://raw.githubusercontent.com/Autotourist/WME-KML-Viewer/cb3af5116082d8ce4676e000d29730b0463d4979/WME_KML.png"><img src="https://raw.githubusercontent.com/Autotourist/WME-KML-Viewer/cb3af5116082d8ce4676e000d29730b0463d4979/WME_KML.png" width="100%"></a> |
 
 ### Supported Formats
 
