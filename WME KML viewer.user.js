@@ -1,7 +1,7 @@
 "use strict";
 // ==UserScript==
 // @name                WME KML Viewer
-// @version             2026.12.12.1
+// @version             2026.12.13.1
 // @license             MIT
 // @description         Import recorded files into Waze Map Editor. Supports GeoJSON, GML, WKT, KML and GPX. Includes tag filtering, custom colors and line width adjustments.
 // @match               https://www.waze.com/*/editor*
@@ -229,6 +229,33 @@ function geometries() {
         inputclear.style.cursor = "pointer";
         inputclear.onclick = removePathorfigureLayers;
         geoform.appendChild(inputclear);
+
+        // Author profile footer link
+        const isRu = (navigator.language || navigator.userLanguage || "en").toLowerCase().startsWith("ru");
+        const authorFooter = document.createElement("div");
+        Object.assign(authorFooter.style, {
+            marginTop: "14px",
+            paddingTop: "10px",
+            borderTop: "1px solid #e0e0e0",
+            textAlign: "center",
+            fontSize: "11.5px"
+        });
+        const authorLink = document.createElement("a");
+        authorLink.href = isRu
+            ? "https://greasyfork.org/ru/users/1670546-autotourist"
+            : "https://greasyfork.org/en/users/1670546-autotourist";
+        authorLink.target = "_blank";
+        authorLink.rel = "noopener noreferrer";
+        authorLink.textContent = isRu ? "Другие скрипты от Autotourist ↗" : "More scripts by Autotourist ↗";
+        Object.assign(authorLink.style, {
+            color: "#1e88e5",
+            textDecoration: "none",
+            fontWeight: "500"
+        });
+        authorLink.addEventListener("mouseenter", () => { authorLink.style.textDecoration = "underline"; });
+        authorLink.addEventListener("mouseleave", () => { authorLink.style.textDecoration = "none"; });
+        authorFooter.appendChild(authorLink);
+        geobox.appendChild(authorFooter);
 
         const { tabLabel, tabPane } = await sdk.Sidebar.registerScriptTab();
         tabLabel.innerText = "KML viewer";
